@@ -36,7 +36,22 @@ p.lead{max-width:34ch;text-align:center;font-size:20px;margin:0;background:rgba(
 .btn.locked{background:#aab3c5}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%}
 .art{display:inline-flex;align-items:center;justify-content:center;line-height:1}
-.art img{height:1.15em;width:auto;display:none}
+.art img{height:1.15em;width:auto;display:none;max-width:100%;object-fit:contain}
+#bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 55%,#cdeec4 80%,var(--grass) 100%);transition:opacity .4s}
+#bg div{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .6s}
+#bg::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.22)}
+.logo{width:min(560px,92vw);display:flex;justify-content:center}
+.logo img{width:auto;max-width:100%;max-height:30vh;height:auto;display:none;filter:drop-shadow(0 8px 10px var(--shadow))}
+.coin{display:inline-flex;vertical-align:-0.18em}.coin img{height:1.15em}
+.hero img,.boss img{height:1.6em;max-height:30vh}
+#title{justify-content:center;gap:10px}
+#title .hero img{max-height:24vh}
+h2{text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.95)}
+.chest img{height:1.3em}
+.region .e img{height:1.7em}
+.region .me img{height:1.3em}
+.region .luke img{height:1.6em}
+.region{background:rgba(255,255,255,.72)}
 .hero{font-size:clamp(90px,22vw,150px);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 8px var(--shadow))}
 /* map */
 .map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;background:rgba(255,255,255,.5);padding:14px 10px;border-radius:28px;box-shadow:0 6px 0 var(--shadow);position:relative}
@@ -122,10 +137,11 @@ td:last-child{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
+<div id="bg"><div id="bgimg"></div></div>
 <div id="app">
 
 <section class="screen on" id="title">
-  <h1>Rory's Word Quest</h1>
+  <div class="logo"><img src="assets/logo.webp" alt="Rory's Word Quest" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.remove()"><h1>Rory's Word Quest</h1></div>
   <div class="hero" data-art="rory"></div>
   <p class="lead">The Shadow Gremlin locked Luke in his castle! Only <b>word power</b> can break the locks. Read words, grow strong, and rescue your brother!</p>
   <button class="btn big coral" id="playBtn">▶ Play</button>
@@ -133,7 +149,7 @@ td:last-child{text-align:right;white-space:nowrap}
 
 <section class="screen" id="home">
   <div class="top">
-    <span class="pill">🪙 <span id="coins">0</span></span>
+    <span class="pill"><span class="coin" data-coin></span> <span id="coins">0</span></span>
     <span class="pill"><span class="fire" id="fire">🔥</span> <span id="days">0 days</span></span>
     <span class="pill">🔓 <span id="locks">0</span> locks broken</span>
   </div>
@@ -156,7 +172,7 @@ td:last-child{text-align:right;white-space:nowrap}
   <div class="qbar">
     <button class="btn ghost small" data-home>✖</button>
     <div class="meter"><div id="qprog" style="width:0%"></div></div>
-    <span class="pill">🪙 <span id="qcoins">0</span></span>
+    <span class="pill"><span class="coin" data-coin></span> <span id="qcoins">0</span></span>
   </div>
   <div id="qstage" style="display:flex;flex-direction:column;align-items:center;gap:18px;width:100%"></div>
 </section>
@@ -166,7 +182,7 @@ td:last-child{text-align:right;white-space:nowrap}
     <button class="btn ghost small" data-home>✖</button>
     <div class="hp"><div id="hp" style="width:100%"></div></div>
   </div>
-  <div class="boss" id="bossArt" data-art="boss"></div>
+  <div class="boss" id="bossArt" data-art="boss-1"></div>
   <div class="bubble" id="bossSay"></div>
   <div id="bstage" style="display:flex;flex-direction:column;align-items:center;gap:18px;width:100%"></div>
 </section>
@@ -184,8 +200,9 @@ td:last-child{text-align:right;white-space:nowrap}
 /* ============ ART SLOTS ============
    Drop ChatGPT images into an "assets" folder next to this file using these names.
    Any image that's missing falls back to the emoji. */
-const ASSETS={rory:'assets/rory.png',luke:'assets/luke.png',boss:'assets/boss.png',chest:'assets/chest.png'};
-const FALL={rory:'🧒',luke:'👦',boss:'👹',chest:'🎁'};
+/* Each picture is looked up as assets/NAME.webp, then assets/NAME.png; if neither exists the emoji shows. */
+const FALL={rory:'🧒','luke-caged':'👦','luke-free':'👦','boss-1':'👹','boss-2':'👹','boss-3':'👹','boss-4':'👹','boss-5':'👹','boss-6':'👹',chest:'🎁','chest-open':'🎊',coin:'🪙'};
+const LANDS=['woods','shore','peaks','frost','castle'];
 const REGIONS=[['🌲','Whisper Woods'],['🏖️','Sunny Shore'],['⛰️','Rocky Peaks'],['❄️','Frost Valley'],['🏰','Gremlin Castle']];
 const BOSSES=['Shadow Gremlin','Grumble Troll','Fog Goblin','Bramble Beast','Ice Imp','Mud Monster'];
 const CREATURES=['🦄','🐉','🦖','🐙','🦊','🐢','🦉','🐝','🦋','🐧','🐳','🦁','🐸','🦕','🐼','🦜','🐞','🦔','🐨','🦩','🐿️','🦓','🐬','🦚','🐲','🦈','🐯','🐻'];
@@ -239,12 +256,20 @@ function data(w){if(WORD_DATA[w]&&!S.custom[w])return WORD_DATA[w];if(!S.custom[
 function creature(w){const d=data(w),i=[...w].reduce((a,c)=>a+c.charCodeAt(0),0);return{e:d.e||CREATURES[i%CREATURES.length],cap:d.cap||(d.s?d.s.replace('___',w):'')}}
 /* a creature card: the exact word is the name, plus a short sentence that uses it */
 function creatureCard(w,got,box){const c=creature(w);const k=el('button','card'+(got?'':' locked'));
- k.innerHTML=`<div class="e art"><img src="assets/creature-${w}.png" alt="" onload="this.style.display='inline';this.nextElementSibling.style.display='none'" onerror="this.remove()"><span>${c.e}</span></div><div class="w word"></div><div class="n word"></div>${box?`<div class="dots">${'●'.repeat(box)}${'○'.repeat(5-box)}</div>`:''}`;
+ k.innerHTML=`<div class="e art">${imgHTML('creature-'+w,c.e)}</div><div class="w word"></div><div class="n word"></div>${box?`<div class="dots">${'●'.repeat(box)}${'○'.repeat(5-box)}</div>`:''}`;
  k.querySelector('.w').textContent=w;k.querySelector('.n').textContent=got?c.cap:'???';
  k.onclick=()=>say(got&&c.cap?c.cap:w);return k}
 function mastery(){return S.words.reduce((a,x)=>a+(x.box-1)/4,0)/S.words.length}
-function artHTML(key){return `<img src="${ASSETS[key]}" alt="" onload="this.style.display='inline';this.nextElementSibling.style.display='none'" onerror="this.remove()"><span>${FALL[key]}</span>`}
-document.querySelectorAll('[data-art]').forEach(n=>{n.classList.add('art');n.innerHTML=artHTML(n.dataset.art)});
+function imgHTML(name,emoji){return `<img src="assets/${name}.webp" alt="" onload="this.style.display='inline';this.nextElementSibling.style.display='none'" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='assets/${name}.png'}else{this.remove()}"><span>${emoji}</span>`}
+function artHTML(key){return imgHTML(key,FALL[key]||'✨')}
+const COIN=()=>`<span class="coin">${artHTML('coin')}</span>`;
+function paintArt(root){(root||document).querySelectorAll('[data-art]').forEach(n=>{n.classList.add('art');n.innerHTML=artHTML(n.dataset.art)});(root||document).querySelectorAll('[data-coin]').forEach(n=>{n.innerHTML=artHTML('coin');n.removeAttribute('data-coin')})}
+paintArt();
+/* full-screen scene behind each screen */
+let curBg='';function setBg(name){if(name===curBg)return;curBg=name;const d=$('#bgimg');d.style.opacity=0;const t=new Image();t.onload=()=>{d.style.backgroundImage=`url(${t.src})`;d.style.opacity=1};t.onerror=()=>{if(!t.dataset.p){t.dataset.p=1;t.src=`assets/${name}.png`}};t.src=`assets/${name}.webp`}
+setBg('bg-title');
+function landIndex(){return Math.min(4,Math.floor(mastery()*5))}
+function bossIdx(){return ((S.bossBeaten?S.freed-1:S.freed)%BOSSES.length+BOSSES.length)%BOSSES.length}
 
 /* auto-split and look-alikes for words added later by a grown-up */
 function syl(s){if(s.length<=4)return[s];const DG=['sh','ch','th','ck','wh','ph','ng','qu'];const isV=i=>{const c=s[i];if(i===s.length-1&&c==='e')return false;return 'aeiou'.includes(c)||(c==='y'&&i>0)};const parts=[];let start=0,i=0;
@@ -277,11 +302,11 @@ function show(id){ROUND++;document.querySelectorAll('.screen').forEach(s=>s.clas
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{try{speechSynthesis.cancel()}catch(e){}goHome()});
 function bossReady(){return mastery()>=.5||S.questsSince>=4}
 function goHome(){
- show('home');const m=mastery();
+ show('home');setBg('bg-title');const m=mastery();
  $('#coins').textContent=S.coins;$('#days').textContent=S.days.length+(S.days.length===1?' day':' days');$('#locks').textContent=S.freed;
  $('#fire').style.fontSize=(1+Math.min(S.days.length,12)*.12)+'em';
  const here=Math.min(4,Math.floor(m*5));
- $('#map').innerHTML=REGIONS.map((r,i)=>`<div class="region ${i<=here?'':'dim'}">${i===here?'<span class="me art">'+artHTML('rory')+'</span>':''}<span class="e">${i===4&&!S.bossBeaten?'🏰':r[0]}</span>${r[1]}${i===4?'<span class="art" style="font-size:24px">'+(S.bossBeaten?'🎉':'🔒')+artHTML('luke')+'</span>':''}</div>`).join('');
+ $('#map').innerHTML=REGIONS.map((r,i)=>`<div class="region ${i<=here?'':'dim'}">${i===here?'<span class="me art">'+artHTML('rory')+'</span>':''}<span class="e art">${imgHTML('land-'+LANDS[i],r[0])}</span>${r[1]}${i===4?'<span class="luke art">'+artHTML(S.bossBeaten?'luke-free':'luke-caged')+'</span>':''}</div>`).join('');
  $('#power').style.width=Math.round(m*100)+'%';
  $('#powerLabel').textContent=`Word power: ${Math.round(m*100)}% · ${S.words.filter(x=>x.box>=4).length} of ${S.words.length} words mastered`;
  const bb=$('#bossBtn');
@@ -310,8 +335,8 @@ function chooseGame(e,mode){const hasS=!!data(e.w).s;let o;
 /* ============ RUNS ============ */
 let R=null;
 function startRun(mode){R={mode,i:0,n:mode==='boss'?0:10,list:mode==='boss'?[]:pickWords(10),res:[],coins:0,newM:[],hp:mode==='boss'?Math.min(12,Math.max(6,S.words.length)):0};R.max=R.hp;
- if(mode==='boss'){show('bossScreen');$('#hp').style.width='100%';$('#bossArt').classList.remove('hit');const nm=BOSSES[S.freed%BOSSES.length];$('#bossSay').textContent=`${nm}: "Hehehe! You can't read MY words!"`;say(`The ${nm} appears! Read your words to break the lock!`);setTimeout(()=>{if(R&&R.mode==='boss')nextRound()},1800)}
- else{show('quest');$('#qcoins').textContent=0;nextRound()}}
+ if(mode==='boss'){show('bossScreen');setBg('bg-castle');$('#bossArt').innerHTML=artHTML('boss-'+(bossIdx()+1));$('#hp').style.width='100%';$('#bossArt').classList.remove('hit');const nm=BOSSES[bossIdx()];$('#bossSay').textContent=`${nm}: "Hehehe! You can't read MY words!"`;say(`The ${nm} appears! Read your words to break the lock!`);setTimeout(()=>{if(R&&R.mode==='boss')nextRound()},1800)}
+ else{show('quest');setBg('bg-'+LANDS[landIndex()]);$('#qcoins').textContent=0;nextRound()}}
 function stage(){return $(R.mode==='boss'?'#bstage':'#qstage')}
 function nextRound(){
  if(R.mode==='boss'){if(R.hp<=0)return bossWin()}else if(R.i>=R.n)return finishRun();
@@ -374,21 +399,21 @@ const GAMES={
 function addDay(){const t=today();if(!S.days.includes(t))S.days.push(t)}
 function finishRun(){S.questsSince++;S.quests++;addDay();save();$('#qprog').style.width='100%';
  const stars=R.res.filter(Boolean).length;const sc=$('#results');show('results');
- sc.innerHTML=`<h2>${R.mode==='teach'?'Great teaching!':'Quest complete!'} 🎉</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(R.res.length-stars)}</div><div class="pill">+${R.coins} 🪙</div><div class="prompt">Tap the treasure chest!</div>`;
+ sc.innerHTML=`<h2>${R.mode==='teach'?'Great teaching!':'Quest complete!'} 🎉</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(R.res.length-stars)}</div><div class="pill">+${R.coins} ${COIN()}</div><div class="prompt">Tap the treasure chest!</div>`;
  const ch=el('button','chest art');ch.innerHTML=artHTML('chest');sc.appendChild(ch);
  const out=el('div','');out.style.cssText='display:flex;flex-direction:column;align-items:center;gap:12px;width:100%';sc.appendChild(out);
  say(stars>=8?'Amazing reading!':stars>=5?'Great job!':'Nice work! Every quest makes you stronger!');
  ch.onclick=()=>{ch.onclick=null;ch.style.animation='none';sfx.chest();const r=Math.random();let msg;
   if(r<.06){const s=pick(STICKERS);S.stickers.push('🏅'+s);S.coins+=20;msg=`🌟 GOLDEN TREASURE! 🌟<br>A golden ${s} sticker + 20 coins!`;confetti(30,['🌟','💰','✨'])}
   else if(r<.32){const s=pick(STICKERS);S.stickers.push(s);msg=`New sticker: <span style="font-size:60px">${s}</span>`;confetti(16,[s,'✨'])}
-  else{const c=5+Math.floor(Math.random()*11);S.coins+=c;msg=`+${c} coins! 🪙`;confetti(16,['🪙','✨'])}
-  save();ch.innerHTML='🎊';out.innerHTML=`<div class="prompt">${msg}</div>`;
+  else{const c=5+Math.floor(Math.random()*11);S.coins+=c;msg=`+${c} coins! ${COIN()}`;confetti(16,['🪙','✨'])}
+  save();ch.innerHTML=artHTML('chest-open');ch.style.animation='pop .3s';out.innerHTML=`<div class="prompt">${msg}</div>`;
   if(R.newM.length){out.appendChild(el('h2','','New friends joined your collection!'));const cs=el('div','cards');R.newM.forEach(w=>cs.appendChild(creatureCard(w,true)));out.appendChild(cs)}
   const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;out.appendChild(b)}}
-function bossWin(){const first=!S.bossBeaten;const nm=BOSSES[S.freed%BOSSES.length];
+function bossWin(){const first=!S.bossBeaten;const nm=BOSSES[bossIdx()];
  if(first){S.freed++;S.bossBeaten=true;S.coins+=25;S.stickers.push('🏅🗝️')}addDay();save();
  const sc=$('#results');show('results');confetti(40,['🎉','⭐','🗝️','✨']);sfx.chest();
- sc.innerHTML=`<h2>You beat the ${nm}! 🎉</h2><div class="hero art">${artHTML('luke')}</div><div class="prompt">${first?'A lock on Luke\'s cage broke! 🔓<br>+25 coins and a Golden Key sticker!':'Rematch won! Your word power is mighty!'}</div>`;
+ sc.innerHTML=`<h2>You beat the ${nm}! 🎉</h2><div class="hero art">${artHTML('luke-free')}</div><div class="prompt">${first?'A lock on Luke\'s cage broke! 🔓<br>+25 coins and a Golden Key sticker!':'Rematch won! Your word power is mighty!'}</div>`;
  say(first?`You did it! You beat the ${nm} and broke a lock on Luke's cage!`:'You won the rematch!');
  const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;sc.appendChild(b)}
 

@@ -1,13 +1,16 @@
 # Artwork
 
-Put images in this folder using these exact lowercase names. Prompts for each one are in the ChatGPT Art Prompt Pack.
+All the artwork lives here. The game looks for each picture as `NAME.webp` first, then `NAME.png`. Any picture that's missing shows an emoji placeholder instead.
 
-Used by the game now:
-- rory.png, luke.png, boss.png, chest.png
-- creature-[word].png for each word, for example creature-city.png, creature-chilly.png
+The current files were compressed to .webp so the game loads quickly on a tablet. To add new art, you can drop in a plain .png with the right name. No conversion needed.
 
-Planned (the game will be updated to use these):
-- luke-caged.png, luke-free.png, chest-open.png, logo.png, coin.png
-- boss-1.png to boss-6.png
-- bg-title.png, bg-woods.png, bg-shore.png, bg-peaks.png, bg-frost.png, bg-castle.png
-- land-woods.png, land-shore.png, land-peaks.png, land-frost.png, land-castle.png
+## Names the game uses
+
+- Characters: `rory`, `luke-caged`, `luke-free`
+- Bosses, one per week in order: `boss-1` Shadow Gremlin, `boss-2` Grumble Troll, `boss-3` Fog Goblin, `boss-4` Bramble Beast, `boss-5` Ice Imp, `boss-6` Mud Monster
+- Backgrounds: `bg-title` (title and map), `bg-woods`, `bg-shore`, `bg-peaks`, `bg-frost` (quests in each land), `bg-castle` (boss battles)
+- Map lands: `land-woods`, `land-shore`, `land-peaks`, `land-frost`, `land-castle`
+- Treasure: `chest`, `chest-open`, `coin`, `logo`
+- Word creatures: `creature-WORD`, for example `creature-sunny.png` for the word *sunny*
+
+Names must be lowercase, exactly as written.
