@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Rory's Word Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cheerful storybook adventure for a young reader — big, warm, never scary
+   IDEA: a picture-book quest map; every word is a step toward rescuing Luke
+   PICTURE: the map of five lands plus Rory, the castle and the campfire
+   COLOUR and TYPE: sky blue, meadow green, sunshine gold, coral accent; Fredoka for UI, Andika (made for beginning readers) for words
+   LAYOUT: one centered column, huge tap targets, everything fits a tablet in either orientation */
+:root{color-scheme:light;--sky:#9fd8ff;--sky2:#e6f6ff;--grass:#6cc06a;--ink:#24324a;--sun:#ffc93c;--coral:#ff6b5e;--teal:#14b8a6;--plum:#7b61c9;--card:#fffdf6;--shadow:rgba(20,40,70,.18)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;min-height:100%}
+body{font:600 18px/1.35 Fredoka,ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 55%,#cdeec4 80%,var(--grass) 100%) fixed;overflow-x:clip}
+.word{font-family:Andika,"Century Gothic",Futura,"Avenir Next",sans-serif;font-weight:700;letter-spacing:.01em}
+#app{max-width:920px;margin:0 auto;padding:12px max(14px,3vw) 40px;min-height:100vh;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column;align-items:center;gap:16px;animation:pop .25s ease-out}
+.screen.on{display:flex}
+h1{font-size:clamp(34px,7vw,56px);line-height:1.05;margin:6px 0 0;text-align:center;text-wrap:balance;color:#fff;text-shadow:0 4px 0 var(--plum),0 8px 18px var(--shadow)}
+h2{font-size:clamp(26px,5vw,38px);margin:4px 0;text-align:center}
+p.lead{max-width:34ch;text-align:center;font-size:20px;margin:0;background:rgba(255,255,255,.75);padding:12px 18px;border-radius:20px}
+.top{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap}
+.pill{background:#fff;border-radius:999px;padding:6px 16px;box-shadow:0 4px 0 var(--shadow);font-size:20px;white-space:nowrap}
+.btn{border:none;border-radius:24px;padding:14px 26px;font:inherit;font-size:24px;font-weight:700;color:#fff;background:var(--teal);box-shadow:0 7px 0 rgba(0,0,0,.2);cursor:pointer;min-height:64px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn:focus-visible,.choice:focus-visible,.tile:focus-visible,.chunk:focus-visible{outline:4px solid var(--plum);outline-offset:3px}
+.btn.big{font-size:30px;padding:18px 44px;min-height:80px}
+.btn.coral{background:var(--coral)}.btn.plum{background:var(--plum)}.btn.sun{background:var(--sun);color:var(--ink)}.btn.ghost{background:#fff;color:var(--ink)}.btn.small{font-size:17px;min-height:48px;padding:8px 16px;border-radius:16px}
+.btn.locked{background:#aab3c5}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%}
+.art{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.art img{height:1.15em;width:auto;display:none}
+.hero{font-size:clamp(90px,22vw,150px);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 8px var(--shadow))}
+/* map */
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;background:rgba(255,255,255,.5);padding:14px 10px;border-radius:28px;box-shadow:0 6px 0 var(--shadow);position:relative}
+.region{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 10px;border-radius:20px;background:#fff;font-size:14px;text-align:center;transition:filter .6s,opacity .6s;position:relative}
+.region .e{font-size:clamp(30px,7vw,48px)}
+.region.dim{filter:grayscale(1);opacity:.45}
+.region .me{position:absolute;top:-22px;font-size:30px;animation:bob 1.6s infinite}
+.meter{width:100%;max-width:560px;height:22px;background:rgba(255,255,255,.8);border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px var(--shadow)}
+.meter>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--sun));transition:width .6s;border-radius:999px}
+.fire{display:inline-block;transition:font-size .5s}
+/* rounds */
+.prompt{font-size:24px;text-align:center;background:rgba(255,255,255,.85);padding:10px 20px;border-radius:18px;box-shadow:0 4px 0 var(--shadow)}
+.speak{font-size:34px;background:#fff;border:none;border-radius:50%;width:84px;height:84px;box-shadow:0 6px 0 var(--shadow);cursor:pointer}
+.speak:active{transform:translateY(4px)}
+.bigword{font-size:clamp(56px,14vw,104px);background:var(--card);padding:8px 36px;border-radius:28px;box-shadow:0 7px 0 var(--shadow)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;max-width:640px}
+.choice{font-size:clamp(30px,7vw,46px);background:var(--card);color:var(--ink);border:5px solid #fff;border-radius:24px;padding:16px 8px;box-shadow:0 7px 0 var(--shadow);cursor:pointer;min-height:88px}
+.choice.right{background:#c8f5c0;border-color:#4fc244}
+.choice.wrong{animation:shake .4s;background:#ffe1de;opacity:.6}
+.hint{animation:pulse .9s infinite!important;border-color:var(--sun)!important;box-shadow:0 0 0 6px rgba(255,201,60,.6),0 7px 0 var(--shadow)!important}
+.chunks{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.chunk{font-size:clamp(44px,11vw,72px);min-width:100px;padding:10px 22px;border-radius:22px;background:#fff;border:5px dashed #8fb6d9;cursor:pointer;color:var(--ink);transition:transform .15s,background .15s}
+.chunk.lit{background:var(--sun);border-style:solid;border-color:#f39c38;transform:translateY(-6px)}
+.slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.slot{min-width:96px;min-height:92px;border-radius:20px;background:rgba(255,255,255,.55);border:5px dashed #86a6c4;font-size:clamp(38px,9vw,60px);display:flex;align-items:center;justify-content:center;padding:2px 14px;cursor:pointer}
+.slot.filled{background:#fff;border-style:solid;border-color:var(--teal)}
+.slots.done .slot{background:#c8f5c0;border-color:#4fc244}
+.shake{animation:shake .4s}
+.tiles{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:680px}
+.tile{font-size:clamp(32px,8vw,48px);padding:10px 22px;border-radius:18px;background:var(--plum);color:#fff;border:none;box-shadow:0 6px 0 rgba(0,0,0,.25);cursor:pointer;min-height:72px}
+.tile.used{visibility:hidden}
+.sentence{font-size:clamp(28px,6.5vw,42px);background:var(--card);padding:20px 26px;border-radius:26px;line-height:1.55;text-align:center;max-width:720px;box-shadow:0 7px 0 var(--shadow)}
+.blank{display:inline-block;min-width:3.2em;border-bottom:6px solid var(--coral);line-height:1.1}
+.blank.fill{border-color:#4fc244;color:#2f8a28}
+.qbar{display:flex;align-items:center;gap:12px;width:100%}
+.qbar .meter{flex:1}
+.timer{width:100%;max-width:420px;height:14px;background:rgba(255,255,255,.8);border-radius:999px;overflow:hidden}
+.timer>div{height:100%;width:100%;background:var(--coral)}
+/* boss */
+.boss{font-size:clamp(100px,24vw,160px);animation:bob 1.8s infinite;filter:drop-shadow(0 12px 10px var(--shadow));transition:transform .15s}
+.boss.hit{animation:hit .45s}
+.hp{width:100%;max-width:460px;height:26px;background:#fff;border-radius:999px;overflow:hidden;border:4px solid #fff;box-shadow:0 4px 0 var(--shadow)}
+.hp>div{height:100%;background:linear-gradient(90deg,#ff3d3d,#ff8a5e);transition:width .4s}
+.bubble{background:#fff;border-radius:18px;padding:8px 16px;font-size:20px;box-shadow:0 4px 0 var(--shadow);min-height:44px}
+/* results & collection */
+.stars{font-size:clamp(34px,8vw,52px);letter-spacing:2px;text-align:center}
+.chest{font-size:clamp(110px,26vw,170px);background:none;border:none;cursor:pointer;animation:wiggle 1.2s infinite;filter:drop-shadow(0 10px 8px var(--shadow))}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;width:100%}
+.card{background:var(--card);border-radius:22px;padding:12px 8px;text-align:center;box-shadow:0 6px 0 var(--shadow);cursor:pointer;border:none;font:inherit;color:inherit}
+.card .e{font-size:54px;line-height:1.1}
+.card .e img{height:1.6em}
+.card .w{font-size:30px;line-height:1.1}
+.card .n{font-size:16px;font-weight:400;line-height:1.3;margin-top:4px;min-height:2.6em}
+.card.locked .e{filter:brightness(0) opacity(.25)}
+.card.locked{background:rgba(255,255,255,.6)}
+.dots{font-size:14px;letter-spacing:2px;color:var(--teal)}
+.stickers{font-size:40px;text-align:center;background:rgba(255,255,255,.7);padding:10px;border-radius:20px;width:100%;word-break:break-all}
+/* grown-ups */
+.panel{background:var(--card);border-radius:24px;padding:18px;width:100%;box-shadow:0 6px 0 var(--shadow);font-weight:500;font-size:17px}
+.panel h3{margin:0 0 8px;font-size:22px}
+textarea,input[type=number],input[type=text]{font:500 17px/1.4 Fredoka,system-ui,sans-serif;width:100%;border:3px solid #cfdbe8;border-radius:14px;padding:10px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+textarea{min-height:190px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:6px 4px;border-bottom:1px solid #e6edf4}
+td:last-child{text-align:right;white-space:nowrap}
+.muted{opacity:.7;font-size:15px}
+/* overlays */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:#fff;padding:12px 22px;border-radius:999px;box-shadow:0 6px 18px var(--shadow);font-size:22px;transition:transform .25s;z-index:60;white-space:nowrap;max-width:94vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+.conf{position:fixed;top:-60px;font-size:34px;pointer-events:none;animation:fall 1.7s ease-in forwards;z-index:50}
+#modal{position:fixed;inset:0;background:rgba(20,30,50,.45);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
+#modal.on{display:flex}
+#modal .box{background:var(--card);border-radius:26px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px var(--shadow)}
+@keyframes fall{to{transform:translateY(115vh) rotate(380deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes pulse{50%{transform:scale(1.07)}}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}10%{transform:rotate(-8deg)}20%{transform:rotate(8deg)}30%{transform:rotate(0)}}
+@keyframes hit{0%{transform:translateX(0) scale(1)}30%{transform:translateX(18px) scale(.9);filter:brightness(2)}60%{transform:translateX(-12px)}100%{transform:translateX(0)}}
+@media (max-width:600px){.region{font-size:11px;padding:10px 2px 8px}.region .me{font-size:22px;top:-16px}.choices{gap:10px}.btn.big{font-size:26px;padding:16px 30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section class="screen on" id="title">
+  <h1>Rory's Word Quest</h1>
+  <div class="hero" data-art="rory"></div>
+  <p class="lead">The Shadow Gremlin locked Luke in his castle! Only <b>word power</b> can break the locks. Read words, grow strong, and rescue your brother!</p>
+  <button class="btn big coral" id="playBtn">▶ Play</button>
+</section>
+
+<section class="screen" id="home">
+  <div class="top">
+    <span class="pill">🪙 <span id="coins">0</span></span>
+    <span class="pill"><span class="fire" id="fire">🔥</span> <span id="days">0 days</span></span>
+    <span class="pill">🔓 <span id="locks">0</span> locks broken</span>
+  </div>
+  <h2>Choose your adventure!</h2>
+  <div class="map" id="map"></div>
+  <div class="meter" title="Word power"><div id="power" style="width:0%"></div></div>
+  <div class="muted" id="powerLabel"></div>
+  <div class="row">
+    <button class="btn big coral" id="questBtn">⚔️ Start Quest</button>
+  </div>
+  <div class="row">
+    <button class="btn plum" id="bossBtn">👹 Boss Battle</button>
+    <button class="btn sun" id="bookBtn">📖 My Collection</button>
+    <button class="btn" id="teachBtn">🗣️ Teach a Grown-up</button>
+  </div>
+  <button class="btn ghost small" id="adultBtn">⚙️ Grown-ups</button>
+</section>
+
+<section class="screen" id="quest">
+  <div class="qbar">
+    <button class="btn ghost small" data-home>✖</button>
+    <div class="meter"><div id="qprog" style="width:0%"></div></div>
+    <span class="pill">🪙 <span id="qcoins">0</span></span>
+  </div>
+  <div id="qstage" style="display:flex;flex-direction:column;align-items:center;gap:18px;width:100%"></div>
+</section>
+
+<section class="screen" id="bossScreen">
+  <div class="qbar">
+    <button class="btn ghost small" data-home>✖</button>
+    <div class="hp"><div id="hp" style="width:100%"></div></div>
+  </div>
+  <div class="boss" id="bossArt" data-art="boss"></div>
+  <div class="bubble" id="bossSay"></div>
+  <div id="bstage" style="display:flex;flex-direction:column;align-items:center;gap:18px;width:100%"></div>
+</section>
+
+<section class="screen" id="results"></section>
+<section class="screen" id="book"></section>
+<section class="screen" id="adult"></section>
+
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+{
+/* ============ ART SLOTS ============
+   Drop ChatGPT images into an "assets" folder next to this file using these names.
+   Any image that's missing falls back to the emoji. */
+const ASSETS={rory:'assets/rory.png',luke:'assets/luke.png',boss:'assets/boss.png',chest:'assets/chest.png'};
+const FALL={rory:'🧒',luke:'👦',boss:'👹',chest:'🎁'};
+const REGIONS=[['🌲','Whisper Woods'],['🏖️','Sunny Shore'],['⛰️','Rocky Peaks'],['❄️','Frost Valley'],['🏰','Gremlin Castle']];
+const BOSSES=['Shadow Gremlin','Grumble Troll','Fog Goblin','Bramble Beast','Ice Imp','Mud Monster'];
+const CREATURES=['🦄','🐉','🦖','🐙','🦊','🐢','🦉','🐝','🦋','🐧','🐳','🦁','🐸','🦕','🐼','🦜','🐞','🦔','🐨','🦩','🐿️','🦓','🐬','🦚','🐲','🦈','🐯','🐻'];
+const STICKERS=['⭐','🌈','🚀','⚡','🍕','🏆','💎','🎈','🌟','🍩','🎸','🦖','🛸','🍦','⚽','🎨'];
+
+/* ============ THIS WEEK'S FUNDATIONS WORDS ============
+   c = parts to tap/build, d = look-alike traps, s = sentence (___ = the word) */
+const WORD_DATA={
+ city:{c:['cit','y'],d:['citty','sity','citie'],s:'We live in a big ___ with tall buildings.',cap:'I live in a big city!',e:'🦖'},
+ every:{c:['ev','er','y'],d:['evry','evrey','everie'],s:'I brush my teeth ___ night.',cap:'I wear every color!',e:'🦎'},
+ family:{c:['fam','i','ly'],d:['famly','famaly','familey'],s:'My ___ eats dinner together.',cap:'This is my family.',e:'🦉'},
+ pony:{c:['po','ny'],d:['poney','ponny','ponie'],s:'The little ___ ran in the field.',cap:'I am a little pony.',e:'🐴'},
+ cozy:{c:['co','zy'],d:['cozzy','cozie','kozy'],s:'My warm blanket is soft and ___.',cap:'My blanket is cozy.',e:'🐻'},
+ duty:{c:['du','ty'],d:['dooty','dutie','duety'],s:'It is my ___ to feed the dogs.',cap:'Guarding is my duty!',e:'🐢'},
+ active:{c:['act','ive'],d:['activ','aktive','acteve'],s:'The puppy is very ___ and loves to run.',cap:'I am very active!',e:'🦘'},
+ smaller:{c:['small','er'],d:['smaler','smallor','smallar'],s:'A mouse is ___ than a cat.',cap:'I am smaller than you!',e:'🐭'},
+ taller:{c:['tall','er'],d:['taler','tallor','tallar'],s:'A giraffe is ___ than a horse.',cap:'I grow taller and taller!',e:'🦒'},
+ handy:{c:['hand','y'],d:['handey','handie','hendy'],s:'A flashlight is ___ when it is dark.',cap:'My arms are handy!',e:'🐙'},
+ longest:{c:['long','est'],d:['longist','longust','lonest'],s:'The snake was the ___ animal at the zoo.',cap:'I am the longest snake!',e:'🐍'},
+ softest:{c:['soft','est'],d:['softist','sofest','softust'],s:'This is the ___ pillow in the house.',cap:'I am the softest pup!',e:'🐶'},
+ night:{c:['n','igh','t'],d:['nite','nihgt','niht'],s:'The stars shine in the sky at ___.',cap:'I fly at night.',e:'🦉'},
+ carry:{c:['car','ry'],d:['cary','carrey','carrie'],s:'Can you help me ___ this heavy bag?',cap:'I can carry a lot!',e:'🐜'},
+ something:{c:['some','thing'],d:['sumthing','somthing','somethin'],s:'I hear ___ under the bed!',cap:'Something is in my box!',e:'📦'},
+ safely:{c:['safe','ly'],d:['safly','saifly','safeley'],s:'Hold my hand so we cross the street ___.',cap:'I ride safely.',e:'🛡️'},
+ bravely:{c:['brave','ly'],d:['bravly','braveley','braivly'],s:'The knight ___ faced the dragon.',cap:'I fight bravely!',e:'🦁'},
+ remote:{c:['re','mote'],d:['remot','reemote','remoat'],s:'Please pass me the TV ___.',cap:'Click! I am a remote.',e:'🤖'},
+ shyness:{c:['shy','ness'],d:['shiness','shynes','shyniss'],s:'Her ___ went away when she made a new friend.',cap:'My shyness makes me hide.',e:'🦔'},
+ windy:{c:['wind','y'],d:['windey','windie','wendy'],s:'It is ___ today, so let us fly a kite!',cap:'I love windy days!',e:'🐦'},
+ lobby:{c:['lob','by'],d:['loby','lobbey','lobbie'],s:'We waited in the hotel ___.',cap:'I work in the lobby.',e:'🐧'},
+ chilly:{c:['chill','y'],d:['chily','chilley','chillie'],s:'Brrr! The water in the pool is ___.',cap:'Brrr! I am chilly!',e:'🦊'}
+};
+/* words that could also fit each other's sentences — never offered together */
+const CONFLICT={smaller:['taller'],taller:['smaller'],longest:['softest'],softest:['longest'],safely:['bravely'],bravely:['safely'],chilly:['windy','cozy'],windy:['chilly'],cozy:['softest','chilly'],every:['something']};
+const DECOY={y:['ey','ie'],ly:['ley','lee'],er:['or','ar'],est:['ist','ust'],ness:['nes','niss'],ive:['iv','eve'],ty:['tey','tie'],ny:['ney','nie'],zy:['zey','zie'],by:['bey','bie'],ry:['rey','rie'],thing:['thin','fing'],igh:['i','ie'],mote:['moat','mot'],some:['sum','som'],cit:['sit','citt'],small:['smal'],tall:['tal'],chill:['chil'],lob:['lobb'],safe:['saf'],brave:['brav']};
+
+/* ============ STATE ============ */
+const STORE='roryWordQuest_v2';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function fresh(list,keep){keep=keep||{};return{words:list.map(w=>({w,box:1,seen:0,right:0,promoted:''})),custom:keep.custom||{},coins:keep.coins||0,stickers:keep.stickers||[],days:keep.days||[],questsSince:0,quests:keep.quests||0,bossBeaten:false,freed:keep.freed||0,rate:keep.rate||0.85,mastered:keep.mastered||[],intro:keep.intro||false}}
+function load(){try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&s.words&&s.words.length)return s}catch(e){}return fresh(Object.keys(WORD_DATA))}
+let S=load();
+function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}}
+
+/* ============ HELPERS ============ */
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const cap=w=>w[0].toUpperCase()+w.slice(1);
+function data(w){if(WORD_DATA[w]&&!S.custom[w])return WORD_DATA[w];if(!S.custom[w])S.custom[w]=gen(w);return S.custom[w]}
+function creature(w){const d=data(w),i=[...w].reduce((a,c)=>a+c.charCodeAt(0),0);return{e:d.e||CREATURES[i%CREATURES.length],cap:d.cap||(d.s?d.s.replace('___',w):'')}}
+/* a creature card: the exact word is the name, plus a short sentence that uses it */
+function creatureCard(w,got,box){const c=creature(w);const k=el('button','card'+(got?'':' locked'));
+ k.innerHTML=`<div class="e art"><img src="assets/creature-${w}.png" alt="" onload="this.style.display='inline';this.nextElementSibling.style.display='none'" onerror="this.remove()"><span>${c.e}</span></div><div class="w word"></div><div class="n word"></div>${box?`<div class="dots">${'●'.repeat(box)}${'○'.repeat(5-box)}</div>`:''}`;
+ k.querySelector('.w').textContent=w;k.querySelector('.n').textContent=got?c.cap:'???';
+ k.onclick=()=>say(got&&c.cap?c.cap:w);return k}
+function mastery(){return S.words.reduce((a,x)=>a+(x.box-1)/4,0)/S.words.length}
+function artHTML(key){return `<img src="${ASSETS[key]}" alt="" onload="this.style.display='inline';this.nextElementSibling.style.display='none'" onerror="this.remove()"><span>${FALL[key]}</span>`}
+document.querySelectorAll('[data-art]').forEach(n=>{n.classList.add('art');n.innerHTML=artHTML(n.dataset.art)});
+
+/* auto-split and look-alikes for words added later by a grown-up */
+function syl(s){if(s.length<=4)return[s];const DG=['sh','ch','th','ck','wh','ph','ng','qu'];const isV=i=>{const c=s[i];if(i===s.length-1&&c==='e')return false;return 'aeiou'.includes(c)||(c==='y'&&i>0)};const parts=[];let start=0,i=0;
+ while(i<s.length){if(isV(i)){let j=i+1;while(j<s.length&&!isV(j))j++;if(j>=s.length)break;const cons=j-i-1;if(cons===0){i=j;continue}let cut=cons===1?i+1:(DG.includes(s.slice(i+1,i+3))?i+1:i+2);if(cons>=2&&DG.includes(s.slice(i+1,i+3))&&cons===2)cut=i+1;parts.push(s.slice(start,cut));start=cut;i=j}else i++}
+ parts.push(s.slice(start));return parts.filter(Boolean)}
+function gen(w){const SUFS=['ness','ment','ful','less','est','ing','ive','ly','er','ed','y'];let c=null;
+ for(const s of SUFS){if(w.endsWith(s)&&w.length-s.length>=3){c=[...syl(w.slice(0,-s.length)),s];break}}
+ if(!c)c=syl(w);
+ const rules=[x=>x.replace(/y$/,'ey'),x=>x.replace(/y$/,'ie'),x=>x.replace(/([bcdfglmnprstz])\1/,'$1'),x=>x.replace(/([bdfglmnprtz])(?=[aeiouy])/,'$1$1'),x=>x.replace(/e$/,''),x=>x.replace(/est$/,'ist'),x=>x.replace(/er$/,'or'),x=>x.replace(/ly$/,'ley'),x=>x.replace(/ness$/,'nes'),x=>x.replace(/igh/,'i'),x=>x.replace(/ck/,'k'),x=>x.replace(/c(?=[iey])/,'s'),x=>x.replace(/[aeiou]/,v=>({a:'e',e:'i',i:'e',o:'u',u:'o'})[v])];
+ let d=[...new Set(shuffle(rules).map(r=>r(w)))].filter(x=>x!==w&&x.length>1).slice(0,3);
+ while(d.length<3){const i=Math.floor(Math.random()*(w.length-1));const x=w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2);if(x!==w&&!d.includes(x))d.push(x);else if(w.length<3){d.push(w+'e')}}
+ return{c,d}}
+
+/* ============ SOUND & SPEECH ============ */
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Ava|Allison|Google US|Aria|Jenny|Zira/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang='en-US';u.rate=S.rate||.85;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}}
+let ac=null;
+function tone(fs,dur=.12,type='sine'){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t0=ac.currentTime;fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=t0+i*dur;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)})}catch(e){}}
+const sfx={good:()=>tone([523,659,784]),oops:()=>tone([330,262],.15,'triangle'),chest:()=>tone([392,523,659,784,1046],.09),hit:()=>tone([220,140],.11,'square'),tap:n=>tone([440+n*110],.1)};
+function confetti(n=14,set=['⭐','✨','🌟','🎉']){for(let i=0;i<n;i++){const c=el('span','conf',pick(set));c.style.left=Math.random()*96+'vw';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2300)}}
+let toastT;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>n.classList.remove('on'),1700)}
+function modal(html,buttons){const b=$('#modalBox');b.innerHTML=html;const r=el('div','row');r.style.marginTop='14px';buttons.forEach(([label,cls,fn])=>{const x=el('button','btn small '+(cls||''),label);x.onclick=()=>{$('#modal').classList.remove('on');fn&&fn()};r.appendChild(x)});b.appendChild(r);$('#modal').classList.add('on')}
+function speakBtn(w){const b=el('button','speak','🔊');b.setAttribute('aria-label','Hear it again');b.onclick=()=>say(w);return b}
+
+/* ============ NAVIGATION ============ */
+let ROUND=0;
+function show(id){ROUND++;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{try{speechSynthesis.cancel()}catch(e){}goHome()});
+function bossReady(){return mastery()>=.5||S.questsSince>=4}
+function goHome(){
+ show('home');const m=mastery();
+ $('#coins').textContent=S.coins;$('#days').textContent=S.days.length+(S.days.length===1?' day':' days');$('#locks').textContent=S.freed;
+ $('#fire').style.fontSize=(1+Math.min(S.days.length,12)*.12)+'em';
+ const here=Math.min(4,Math.floor(m*5));
+ $('#map').innerHTML=REGIONS.map((r,i)=>`<div class="region ${i<=here?'':'dim'}">${i===here?'<span class="me art">'+artHTML('rory')+'</span>':''}<span class="e">${i===4&&!S.bossBeaten?'🏰':r[0]}</span>${r[1]}${i===4?'<span class="art" style="font-size:24px">'+(S.bossBeaten?'🎉':'🔒')+artHTML('luke')+'</span>':''}</div>`).join('');
+ $('#power').style.width=Math.round(m*100)+'%';
+ $('#powerLabel').textContent=`Word power: ${Math.round(m*100)}% · ${S.words.filter(x=>x.box>=4).length} of ${S.words.length} words mastered`;
+ const bb=$('#bossBtn');
+ if(S.bossBeaten){bb.className='btn plum';bb.textContent='👹 Boss Rematch'}
+ else if(bossReady()){bb.className='btn coral';bb.textContent='👹 Boss Battle!'}
+ else{bb.className='btn locked';bb.textContent='🔒 Boss Battle'}
+}
+$('#playBtn').onclick=()=>{tone([392,523,659]);if(!S.intro){S.intro=true;save();say("The Shadow Gremlin locked Luke in his castle! Read words to grow strong and rescue your brother!")}goHome()};
+$('#questBtn').onclick=()=>startRun('quest');
+$('#teachBtn').onclick=()=>startRun('teach');
+$('#bossBtn').onclick=()=>{if(S.bossBeaten||bossReady())startRun('boss');else modal(`<h2>🔒 Not yet!</h2><p>Grow your word power to 50% or finish ${Math.max(0,4-S.questsSince)} more quest${4-S.questsSince===1?'':'s'} to face the boss.</p>`,[['OK!','coral']])};
+$('#bookBtn').onclick=renderBook;
+$('#adultBtn').onclick=adultGate;
+
+/* ============ WORD PICKING (spaced repetition) ============ */
+const W={1:6,2:4,3:3,4:2,5:1};
+function pickWords(n){const out=[],count={};let last=null;
+ for(let k=0;k<n;k++){const pool=S.words.filter(x=>x!==last&&(count[x.w]||0)<2);const src=pool.length?pool:S.words;const tot=src.reduce((a,x)=>a+W[x.box],0);let r=Math.random()*tot,ch=src[0];for(const x of src){r-=W[x.box];if(r<=0){ch=x;break}}out.push(ch);count[ch.w]=(count[ch.w]||0)+1;last=ch}
+ return out}
+function chooseGame(e,mode){const hasS=!!data(e.w).s;let o;
+ if(mode==='teach')return'teach';
+ if(mode==='boss')o=['flash','build','sentence','sentence','listen'];
+ else o=e.box<=1?['listen','tap','tap']:e.box===2?['tap','build','listen']:e.box===3?['flash','build','sentence']:['flash','sentence','build'];
+ if(!hasS)o=o.filter(x=>x!=='sentence');if(!o.length)o=['flash'];return pick(o)}
+
+/* ============ RUNS ============ */
+let R=null;
+function startRun(mode){R={mode,i:0,n:mode==='boss'?0:10,list:mode==='boss'?[]:pickWords(10),res:[],coins:0,newM:[],hp:mode==='boss'?Math.min(12,Math.max(6,S.words.length)):0};R.max=R.hp;
+ if(mode==='boss'){show('bossScreen');$('#hp').style.width='100%';$('#bossArt').classList.remove('hit');const nm=BOSSES[S.freed%BOSSES.length];$('#bossSay').textContent=`${nm}: "Hehehe! You can't read MY words!"`;say(`The ${nm} appears! Read your words to break the lock!`);setTimeout(()=>{if(R&&R.mode==='boss')nextRound()},1800)}
+ else{show('quest');$('#qcoins').textContent=0;nextRound()}}
+function stage(){return $(R.mode==='boss'?'#bstage':'#qstage')}
+function nextRound(){
+ if(R.mode==='boss'){if(R.hp<=0)return bossWin()}else if(R.i>=R.n)return finishRun();
+ const e=R.mode==='boss'?pickWords(1)[0]:R.list[R.i];const g=chooseGame(e,R.mode);
+ if(R.mode!=='boss')$('#qprog').style.width=(R.i/R.n*100)+'%';
+ const st=stage();st.innerHTML='';const rid=++ROUND;
+ GAMES[g](st,e,first=>{if(rid!==ROUND)return;roundDone(e,g,first,rid)},rid)}
+function roundDone(e,g,first,rid){
+ e.seen++;
+ if(g!=='tap'){if(first){e.right++;if(e.promoted!==today()){e.box=Math.min(5,e.box+1);e.promoted=today()}}else e.box=1}
+ if(e.box>=4&&!S.mastered.includes(e.w)){S.mastered.push(e.w);R.newM.push(e.w)}
+ const c=g==='tap'?1:first?2:1;S.coins+=c;R.coins+=c;R.res.push(first);
+ if(R.mode==='boss'){const dmg=first?2:1;R.hp=Math.max(0,R.hp-dmg);const b=$('#bossArt');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');sfx.hit();$('#hp').style.width=(R.hp/R.max*100)+'%';$('#bossSay').textContent=first?pick(['💥 CRITICAL HIT!','💥 POW! Super read!','💥 WHAM! Perfect!']):pick(['💥 Hit! Keep going!','💥 Got him!'])}
+ else $('#qcoins').textContent=R.coins;
+ save();R.i++;
+ setTimeout(()=>{if(rid===ROUND)nextRound()},g==='sentence'?2700:1500)}
+
+/* ============ MINI-GAMES ============ */
+function makeChoices(st,opts,correct,done,onRight){
+ const box=el('div','choices');let tries=0,fin=false;
+ shuffle(opts).forEach(o=>{const b=el('button','choice word',o);b.onclick=()=>{if(fin)return;
+  if(o===correct){fin=true;b.classList.add('right');sfx.good();confetti(10);onRight&&onRight();done(tries===0)}
+  else{tries++;b.disabled=true;b.classList.add('wrong');sfx.oops();toast(tries===1?'Almost! Try again 💪':'Look for the glowing one ✨');if(tries>=2)[...box.children].find(x=>x.textContent===correct).classList.add('hint')}};box.appendChild(b)});
+ st.appendChild(box)}
+function similar(w,n,avoid){const end=x=>{let k=0;while(k<Math.min(x.length,w.length)&&x[x.length-1-k]===w[w.length-1-k])k++;return k};
+ return shuffle(S.words.map(x=>x.w).filter(x=>x!==w&&!(avoid||[]).includes(x))).sort((a,b)=>end(b)-end(a)).slice(0,n)}
+const GAMES={
+ listen(st,e,done){st.appendChild(el('div','prompt','🔊 Listen! Tap the word you hear.'));st.appendChild(speakBtn(e.w));
+  let o=similar(e.w,3);if(o.length<3)o=o.concat(data(e.w).d).slice(0,3);makeChoices(st,[e.w,...o],e.w,done,()=>{});setTimeout(()=>say(e.w),350)},
+ tap(st,e,done){const d=data(e.w);let k=0;st.appendChild(el('div','prompt','👆 Read each part, then tap it!'));
+  const row=el('div','chunks');d.c.forEach((c,i)=>{const b=el('button','chunk word',c);b.onclick=()=>{if(i===k){b.classList.add('lit');sfx.tap(k);k++;if(k===d.c.length)ready()}else if(i>k)toast('Start on the left 👈')};row.appendChild(b)});st.appendChild(row);
+  function ready(){const bb=el('button','btn sun big','✨ Blend it!');bb.onclick=()=>{bb.remove();const big=el('div','bigword word',e.w);row.replaceWith(big);st.querySelector('.prompt').textContent='🎉 You read it!';say(e.w);sfx.good();confetti(8);setTimeout(()=>done(true),700)};st.appendChild(bb)}},
+ build(st,e,done,rid){const d=data(e.w),n=d.c.length;let tries=0,fin=false;st.appendChild(el('div','prompt','🧱 Build the word you hear!'));st.appendChild(speakBtn(e.w));
+  const slots=el('div','slots'),filled=Array(n).fill(null);
+  for(let i=0;i<n;i++){const s=el('button','slot word');s.onclick=()=>{if(fin||!filled[i])return;filled[i].tile.classList.remove('used');filled[i]=null;s.textContent='';s.classList.remove('filled')};slots.appendChild(s)}
+  let pool=[];d.c.forEach(x=>{if(DECOY[x])pool.push(...shuffle(DECOY[x]))});pool=pool.concat(shuffle(S.words.flatMap(x=>data(x.w).c)));pool=[...new Set(pool)].filter(x=>!d.c.includes(x)).slice(0,n<=2?3:2);
+  const tiles=el('div','tiles');
+  shuffle([...d.c,...pool]).forEach(t=>{const b=el('button','tile word',t);b.onclick=()=>{if(fin)return;const i=filled.indexOf(null);if(i<0)return;filled[i]={t,tile:b};b.classList.add('used');b.classList.remove('hint');slots.children[i].textContent=t;slots.children[i].classList.add('filled');sfx.tap(i);if(filled.every(Boolean))check()};tiles.appendChild(b)});
+  st.appendChild(slots);st.appendChild(tiles);setTimeout(()=>say(e.w),350);
+  function check(){if(filled.map(f=>f.t).join('')===e.w){fin=true;slots.classList.add('done');sfx.good();confetti(10);say(e.w);done(tries===0);return}
+   tries++;sfx.oops();slots.classList.remove('shake');void slots.offsetWidth;slots.classList.add('shake');toast(tries===1?'So close! Fix it up 🔧':'Follow the glowing tile ✨');
+   let ok=0;while(ok<n&&filled[ok].t===d.c[ok])ok++;
+   setTimeout(()=>{if(rid!==ROUND)return;for(let i=ok;i<n;i++){filled[i].tile.classList.remove('used');filled[i]=null;slots.children[i].textContent='';slots.children[i].classList.remove('filled')}
+    if(tries>=2){const t=[...tiles.children].find(x=>x.textContent===d.c[ok]&&!x.classList.contains('used'));t&&t.classList.add('hint')}},550)}},
+ flash(st,e,done,rid){const d=data(e.w);const p=el('div','prompt','👀 Look closely… it will hide!');st.appendChild(p);
+  const big=el('div','bigword word',e.w);st.appendChild(big);const bar=el('div','timer');bar.innerHTML='<div></div>';st.appendChild(bar);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.firstChild.style.transition='width 2.4s linear';bar.firstChild.style.width='0%'}));
+  setTimeout(()=>{if(rid!==ROUND)return;big.remove();bar.remove();p.textContent='🔍 Which one was it?';makeChoices(st,[e.w,...d.d.slice(0,3)],e.w,done,()=>say(e.w))},2600)},
+ sentence(st,e,done){const d=data(e.w);st.appendChild(el('div','prompt','📜 Read it! Which word fits?'));
+  const s=el('div','sentence word');const [a,b]=d.s.split('___');s.append(a);const bl=el('span','blank',' ');s.append(bl,b);st.appendChild(s);
+  const o=similar(e.w,2,CONFLICT[e.w]);makeChoices(st,[e.w,...o],e.w,done,()=>{bl.textContent=e.w;bl.classList.add('fill');say(d.s.replace('___',e.w))})},
+ teach(st,e,done){let helped=false;st.appendChild(el('div','prompt','🗣️ Read this word out loud to your grown-up!'));st.appendChild(el('div','bigword word',e.w));
+  const r=el('div','row');const ok=el('button','btn coral','✅ Read it right!');const help=el('button','btn ghost','🔊 Help me');
+  ok.onclick=()=>{ok.disabled=help.disabled=true;sfx.good();confetti(8);done(!helped)};
+  help.onclick=()=>{helped=true;say(e.w);toast('Now you say it! Then tap ✅')};r.append(ok,help);st.appendChild(r);
+  st.appendChild(el('div','muted','Grown-up: tap ✅ when Rory reads it.'))}
+};
+
+/* ============ ENDINGS ============ */
+function addDay(){const t=today();if(!S.days.includes(t))S.days.push(t)}
+function finishRun(){S.questsSince++;S.quests++;addDay();save();$('#qprog').style.width='100%';
+ const stars=R.res.filter(Boolean).length;const sc=$('#results');show('results');
+ sc.innerHTML=`<h2>${R.mode==='teach'?'Great teaching!':'Quest complete!'} 🎉</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(R.res.length-stars)}</div><div class="pill">+${R.coins} 🪙</div><div class="prompt">Tap the treasure chest!</div>`;
+ const ch=el('button','chest art');ch.innerHTML=artHTML('chest');sc.appendChild(ch);
+ const out=el('div','');out.style.cssText='display:flex;flex-direction:column;align-items:center;gap:12px;width:100%';sc.appendChild(out);
+ say(stars>=8?'Amazing reading!':stars>=5?'Great job!':'Nice work! Every quest makes you stronger!');
+ ch.onclick=()=>{ch.onclick=null;ch.style.animation='none';sfx.chest();const r=Math.random();let msg;
+  if(r<.06){const s=pick(STICKERS);S.stickers.push('🏅'+s);S.coins+=20;msg=`🌟 GOLDEN TREASURE! 🌟<br>A golden ${s} sticker + 20 coins!`;confetti(30,['🌟','💰','✨'])}
+  else if(r<.32){const s=pick(STICKERS);S.stickers.push(s);msg=`New sticker: <span style="font-size:60px">${s}</span>`;confetti(16,[s,'✨'])}
+  else{const c=5+Math.floor(Math.random()*11);S.coins+=c;msg=`+${c} coins! 🪙`;confetti(16,['🪙','✨'])}
+  save();ch.innerHTML='🎊';out.innerHTML=`<div class="prompt">${msg}</div>`;
+  if(R.newM.length){out.appendChild(el('h2','','New friends joined your collection!'));const cs=el('div','cards');R.newM.forEach(w=>cs.appendChild(creatureCard(w,true)));out.appendChild(cs)}
+  const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;out.appendChild(b)}}
+function bossWin(){const first=!S.bossBeaten;const nm=BOSSES[S.freed%BOSSES.length];
+ if(first){S.freed++;S.bossBeaten=true;S.coins+=25;S.stickers.push('🏅🗝️')}addDay();save();
+ const sc=$('#results');show('results');confetti(40,['🎉','⭐','🗝️','✨']);sfx.chest();
+ sc.innerHTML=`<h2>You beat the ${nm}! 🎉</h2><div class="hero art">${artHTML('luke')}</div><div class="prompt">${first?'A lock on Luke\'s cage broke! 🔓<br>+25 coins and a Golden Key sticker!':'Rematch won! Your word power is mighty!'}</div>`;
+ say(first?`You did it! You beat the ${nm} and broke a lock on Luke's cage!`:'You won the rematch!');
+ const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;sc.appendChild(b)}
+
+/* ============ COLLECTION ============ */
+function renderBook(){const sc=$('#book');show('book');sc.innerHTML='';
+ const top=el('div','top');const back=el('button','btn ghost small','← Map');back.onclick=goHome;top.append(back,el('span','pill',`📖 ${S.mastered.length} friends`));sc.appendChild(top);
+ sc.appendChild(el('h2','','This week\'s word friends'));sc.appendChild(el('div','muted','Master a word to meet its creature. Tap a card to hear it!'));
+ const cs=el('div','cards');
+ S.words.forEach(x=>cs.appendChild(creatureCard(x.w,S.mastered.includes(x.w),x.box)));
+ sc.appendChild(cs);
+ const past=S.mastered.filter(w=>!S.words.some(x=>x.w===w));
+ if(past.length){sc.appendChild(el('h2','','Friends from past quests'));const ps=el('div','cards');past.forEach(w=>ps.appendChild(creatureCard(w,true)));sc.appendChild(ps)}
+ sc.appendChild(el('h2','','Sticker book'));sc.appendChild(el('div','stickers',S.stickers.join(' ')||'Open treasure chests to win stickers!'))}
+
+/* ============ GROWN-UPS ============ */
+function adultGate(){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4);
+ modal(`<h2>Grown-ups only</h2><p>What is ${a} × ${b}?</p><input type="number" id="gateIn" inputmode="numeric">`,[['Enter','coral',()=>{if(+$('#gateIn').value===a*b)renderAdult();else toast('Oops! Grown-ups only 🙂')}],['Cancel','ghost']]);setTimeout(()=>$('#gateIn').focus(),50)}
+function renderAdult(){const sc=$('#adult');show('adult');sc.innerHTML='';
+ const top=el('div','top');const back=el('button','btn ghost small','← Map');back.onclick=goHome;top.append(back,el('span','pill','⚙️ Grown-ups'));sc.appendChild(top);
+ const p1=el('div','panel');p1.innerHTML=`<h3>New weekly word list</h3><p class="muted">One word per line. To add a reading sentence, write it after a colon and use ___ for the word, like:<br><b>sunny: It is a warm and ___ day. | I love sunny days!</b><br>The part after | is the creature card's sentence (optional).<br>Saving starts the new list fresh (coins, stickers and creatures are kept).</p>`;
+ const ta=el('textarea');ta.value=S.words.map(x=>{const c=S.custom[x.w];return c&&c.s?`${x.w}: ${c.s}${c.cap?' | '+c.cap:''}`:x.w}).join('\n');p1.appendChild(ta);
+ const sv=el('button','btn coral small','💾 Save new list');sv.style.marginTop='10px';
+ sv.onclick=()=>{const lines=ta.value.split(/\n|,/).map(l=>l.trim()).filter(Boolean);const custom={};const list=[];
+  lines.forEach(l=>{const [w0,...rest]=l.split(':');const w=w0.trim().toLowerCase().replace(/[^a-z]/g,'');if(!w||list.includes(w))return;list.push(w);const [s0,c0]=rest.join(':').split('|');const s=(s0||'').trim(),cp=(c0||'').trim();if(!WORD_DATA[w]||s||cp){const g=WORD_DATA[w]?{...WORD_DATA[w]}:gen(w);if(s&&s.includes('___'))g.s=s;if(cp)g.cap=cp;custom[w]=g}});
+  if(list.length<4){toast('Please add at least 4 words');return}
+  modal(`<h2>Start a new list?</h2><p>${list.length} words. Progress on the old words resets.</p>`,[['Yes, start it','coral',()=>{S=fresh(list,{...S,custom});save();toast('New words loaded! 🎉');renderAdult()}],['Cancel','ghost']])};
+ const rs=el('button','btn ghost small','↺ Use the built-in list');rs.style.margin='10px 0 0 8px';rs.onclick=()=>modal('<h2>Go back to the built-in list?</h2>',[['Yes','coral',()=>{S=fresh(Object.keys(WORD_DATA),{...S,custom:{}});save();renderAdult()}],['Cancel','ghost']]);
+ p1.append(sv,rs);sc.appendChild(p1);
+ const p2=el('div','panel');p2.innerHTML=`<h3>Progress this week</h3><p class="muted">Each word climbs 5 levels. A first-try correct answer moves it up (once per day). A miss sends it back to level 1 so it shows up more often. Quests since new list: ${S.questsSince} · Boss: ${S.bossBeaten?'beaten ✓':bossReady()?'ready':'locked'}</p>`;
+ const t=el('table');[...S.words].sort((a,b)=>a.box-b.box).forEach(x=>{const tr=el('tr');const a=el('td','word',x.w);const b=el('td','',`${x.right}/${x.seen} right`);b.className='muted';const c=el('td','dots','●'.repeat(x.box)+'○'.repeat(5-x.box));tr.append(a,b,c);t.appendChild(tr)});p2.appendChild(t);sc.appendChild(p2);
+ const p3=el('div','panel');p3.innerHTML=`<h3>Voice speed</h3>`;const rg=el('input');rg.type='range';rg.min=.6;rg.max=1.1;rg.step=.05;rg.value=S.rate;rg.style.width='100%';rg.oninput=()=>{S.rate=+rg.value;save()};const tb=el('button','btn small','🔊 Test');tb.onclick=()=>say('family');p3.append(rg,tb);sc.appendChild(p3);
+ const p4=el('div','panel');p4.innerHTML='<h3>Danger zone</h3>';const er=el('button','btn coral small','Erase everything');er.onclick=()=>modal('<h2>Erase ALL progress?</h2><p>Coins, stickers, creatures and word progress will be gone.</p>',[['Erase','coral',()=>{try{localStorage.removeItem(STORE)}catch(e){}S=fresh(Object.keys(WORD_DATA));save();goHome()}],['Cancel','ghost']]);p4.appendChild(er);sc.appendChild(p4)}
+}
+</script>
+</body>
+</html>
