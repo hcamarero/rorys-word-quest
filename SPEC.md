@@ -4,6 +4,15 @@ This file is the source of truth for how the game works. Any change to the game 
 
 Status: rules marked **(built)** are in the game today. Rules marked **(planned)** are agreed but not built yet.
 
+## Rule zero: never lose Rory's progress
+
+This rule comes before every other rule in this file.
+
+- No update may risk Rory's saved progress. Any change that touches how progress is saved or read must be raised with Hector **before** it is built.
+- The save key (`roryWordQuest_v2`) and the game's address (`hcamarero.github.io/rorys-word-quest`) never change: the save belongs to them.
+- Every change to the saved data includes a migration that keeps everything already earned, and is tested on a copy of a real save before release.
+- Planned protections: safe loading (an unreadable save is set aside, never overwritten), automatic rolling backups on the device, a Back up / Restore option in Grown-ups, asking the browser to keep the save, and an automatic backup before any reset button.
+
 ## Purpose
 
 A short daily reading game for an 8-year-old learning his Fundations word lists. Five minutes a day. Reading always earns progress, mistakes are never punished, and nothing he earns is ever taken away.
@@ -62,7 +71,7 @@ Every word has a level from 1 to 5, shown as dots.
 - Rory cannot lose a boss battle. Every word read is a hit: 2 damage on the first try, 1 after a retry. **(built)**
 - First win: +25 coins and a chapter token (a Golden Key piece in Chapter 1). Finale: +60 coins. **(built)**
 - **Rematches (planned):** any boss already beaten, from any chapter, can be replayed anytime by tapping its stop on the map. A rematch uses that chapter's words, those below 4 dots first, and pays a smaller reward (10 coins). Words read in a rematch earn dots like any quest. **(today only the Chapter 1 finale can be rematched)**
-- Open question: should boss battles in the current chapter also mix in older words below 4 dots?
+- Boss battles in the current chapter also mix in older words below 4 dots, about 2 to 3 per battle. **(planned)**
 
 ## Chapter 1: Rescue Luke (built)
 
