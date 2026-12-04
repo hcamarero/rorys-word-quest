@@ -51,6 +51,16 @@ h2{text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.95)}
 .region .e img{height:1.7em}
 .region .me img{height:1.3em}
 .region .luke img{height:1.6em}
+.map{grid-template-columns:repeat(6,minmax(0,1fr))!important;padding-top:34px!important}
+.region .tag{font-size:12px;line-height:1.1;opacity:.85}
+.region .done{position:absolute;top:6px;right:6px;font-size:18px}
+.region .bossmini img{height:2em}.region .bossmini{font-size:26px;margin-top:2px}
+.region .me img{height:1.9em!important}.region .me{top:-34px!important}
+.region .luke img{height:2.3em!important}
+.keys{font-size:clamp(30px,7vw,46px);letter-spacing:4px;text-align:center;background:rgba(255,255,255,.85);border-radius:999px;padding:4px 18px;box-shadow:0 4px 0 var(--shadow)}
+.duo{display:flex;align-items:flex-end;justify-content:center;gap:10px;font-size:clamp(90px,20vw,140px)}
+.duo img{height:1.5em;max-height:32vh}
+@media (max-width:600px){.map{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:22px}}
 .region{background:rgba(255,255,255,.72)}
 .hero{font-size:clamp(90px,22vw,150px);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 8px var(--shadow))}
 /* map */
@@ -143,7 +153,7 @@ td:last-child{text-align:right;white-space:nowrap}
 <section class="screen on" id="title">
   <div class="logo"><img src="assets/logo.webp" alt="Rory's Word Quest" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.remove()"><h1>Rory's Word Quest</h1></div>
   <div class="hero" data-art="rory"></div>
-  <p class="lead">The Shadow Gremlin locked Luke in his castle! Only <b>word power</b> can break the locks. Read words, grow strong, and rescue your brother!</p>
+  <p class="lead" id="titleLead">The Shadow Gremlin locked Luke in his castle! Beat his 6 guardians, collect the Golden Key pieces, and rescue your brother!</p>
   <button class="btn big coral" id="playBtn">▶ Play</button>
 </section>
 
@@ -151,9 +161,9 @@ td:last-child{text-align:right;white-space:nowrap}
   <div class="top">
     <span class="pill"><span class="coin" data-coin></span> <span id="coins">0</span></span>
     <span class="pill"><span class="fire" id="fire">🔥</span> <span id="days">0 days</span></span>
-    <span class="pill">🔓 <span id="locks">0</span> locks broken</span>
+    <span class="pill" id="keys">🗝️ 0 / 6</span>
   </div>
-  <h2>Choose your adventure!</h2>
+  <h2 id="chTitle">Chapter 1: Rescue Luke</h2>
   <div class="map" id="map"></div>
   <div class="meter" title="Word power"><div id="power" style="width:0%"></div></div>
   <div class="muted" id="powerLabel"></div>
@@ -203,8 +213,27 @@ td:last-child{text-align:right;white-space:nowrap}
 /* Each picture is looked up as assets/NAME.webp, then assets/NAME.png; if neither exists the emoji shows. */
 const FALL={rory:'🧒','luke-caged':'👦','luke-free':'👦','boss-1':'👹','boss-2':'👹','boss-3':'👹','boss-4':'👹','boss-5':'👹','boss-6':'👹',chest:'🎁','chest-open':'🎊',coin:'🪙'};
 const LANDS=['woods','shore','peaks','frost','castle'];
-const REGIONS=[['🌲','Whisper Woods'],['🏖️','Sunny Shore'],['⛰️','Rocky Peaks'],['❄️','Frost Valley'],['🏰','Gremlin Castle']];
-const BOSSES=['Shadow Gremlin','Grumble Troll','Fog Goblin','Bramble Beast','Ice Imp','Mud Monster'];
+/* ============ CHAPTERS ============
+   Each Fundations word list can be its own chapter with its own bosses.
+   stops = the map, one boss per stop, in order. t = word power each boss needs
+   (or BOSS_Q quests since the last boss). The last boss ends the chapter. */
+const CHAPTERS=[{
+ id:1,title:'Chapter 1: Rescue Luke',token:'Golden Key piece',tokenE:'🗝️',
+ intro:'The Shadow Gremlin locked Luke in his castle! Beat his 6 guardians, collect the Golden Key pieces, and rescue your brother!',
+ stops:[
+  {name:'Whisper Woods',land:'land-woods',bg:'bg-woods',e:'🌲',boss:'boss-4',bn:'Bramble Beast',t:.15,hp:6},
+  {name:'Sunny Shore',land:'land-shore',bg:'bg-shore',e:'🏖️',boss:'boss-3',bn:'Fog Goblin',t:.30,hp:7},
+  {name:'Rocky Peaks',land:'land-peaks',bg:'bg-peaks',e:'⛰️',boss:'boss-2',bn:'Grumble Troll',t:.45,hp:8},
+  {name:'Frost Valley',land:'land-frost',bg:'bg-frost',e:'❄️',boss:'boss-5',bn:'Ice Imp',t:.55,hp:9},
+  {name:'Castle Gate',land:'land-castle',bg:'bg-castle',e:'🏰',boss:'boss-6',bn:'Mud Monster',t:.65,hp:10},
+  {name:'Throne Room',land:'land-castle',bg:'bg-castle',e:'👑',boss:'boss-1',bn:'Shadow Gremlin',t:.75,hp:12}],
+ taunt:'Hehehe! You will never get my key piece!',finalTaunt:'You will NEVER free Luke!',
+ finale:'You beat the Shadow Gremlin! The Golden Key is complete. The cage opens... LUKE IS FREE!',
+ next:"Rory's word power is growing so strong that someone important is starting to notice... A new adventure begins with the next word list!"
+}];
+const BOSS_Q=4;
+
+
 const CREATURES=['🦄','🐉','🦖','🐙','🦊','🐢','🦉','🐝','🦋','🐧','🐳','🦁','🐸','🦕','🐼','🦜','🐞','🦔','🐨','🦩','🐿️','🦓','🐬','🦚','🐲','🦈','🐯','🐻'];
 const STICKERS=['⭐','🌈','🚀','⚡','🍕','🏆','💎','🎈','🌟','🍩','🎸','🦖','🛸','🍦','⚽','🎨'];
 
@@ -241,8 +270,11 @@ const DECOY={y:['ey','ie'],ly:['ley','lee'],er:['or','ar'],est:['ist','ust'],nes
 /* ============ STATE ============ */
 const STORE='roryWordQuest_v2';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function fresh(list,keep){keep=keep||{};return{words:list.map(w=>({w,box:1,seen:0,right:0,promoted:''})),custom:keep.custom||{},coins:keep.coins||0,stickers:keep.stickers||[],days:keep.days||[],questsSince:0,quests:keep.quests||0,bossBeaten:false,freed:keep.freed||0,rate:keep.rate||0.85,mastered:keep.mastered||[],intro:keep.intro||false}}
-function load(){try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&s.words&&s.words.length)return s}catch(e){}return fresh(Object.keys(WORD_DATA))}
+function fresh(list,keep){keep=keep||{};return{words:list.map(w=>({w,box:1,seen:0,right:0,promoted:''})),custom:keep.custom||{},coins:keep.coins||0,stickers:keep.stickers||[],days:keep.days||[],questsSince:0,quests:keep.quests||0,ch:keep.ch||0,cb:keep.cb||0,qsb:keep.qsb||0,lastBossDay:keep.lastBossDay||'',chDone:keep.chDone||[],rate:keep.rate||0.85,mastered:keep.mastered||[],intro:keep.intro||false}}
+function load(){try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&s.words&&s.words.length){
+  /* saves from before chapters: each boss beaten becomes a key piece (never skipping the finale) */
+  if(s.ch===undefined){s.ch=0;s.cb=Math.min(5,s.freed||0);s.qsb=s.bossBeaten?0:(s.questsSince||0);s.lastBossDay='';s.chDone=[]}
+  return s}}catch(e){}return fresh(Object.keys(WORD_DATA))}
 let S=load();
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}}
 
@@ -268,8 +300,11 @@ paintArt();
 /* full-screen scene behind each screen */
 let curBg='';function setBg(name){if(name===curBg)return;curBg=name;const d=$('#bgimg');d.style.opacity=0;const t=new Image();t.onload=()=>{d.style.backgroundImage=`url(${t.src})`;d.style.opacity=1};t.onerror=()=>{if(!t.dataset.p){t.dataset.p=1;t.src=`assets/${name}.png`}};t.src=`assets/${name}.webp`}
 setBg('bg-title');
-function landIndex(){return Math.min(4,Math.floor(mastery()*5))}
-function bossIdx(){return ((S.bossBeaten?S.freed-1:S.freed)%BOSSES.length+BOSSES.length)%BOSSES.length}
+function chapter(){return CHAPTERS[Math.min(S.ch,CHAPTERS.length-1)]}
+function chDone(){return S.cb>=chapter().stops.length}
+function stop(){const st=chapter().stops;return st[Math.min(S.cb,st.length-1)]}
+function bossStatus(){if(chDone())return'done';if(S.lastBossDay===today())return'tomorrow';
+ if(S.qsb<1)return'locked';return(mastery()>=stop().t||S.qsb>=BOSS_Q)?'ready':'locked'}
 
 /* auto-split and look-alikes for words added later by a grown-up */
 function syl(s){if(s.length<=4)return[s];const DG=['sh','ch','th','ck','wh','ph','ng','qu'];const isV=i=>{const c=s[i];if(i===s.length-1&&c==='e')return false;return 'aeiou'.includes(c)||(c==='y'&&i>0)};const parts=[];let start=0,i=0;
@@ -300,24 +335,33 @@ function speakBtn(w){const b=el('button','speak','🔊');b.setAttribute('aria-la
 let ROUND=0;
 function show(id){ROUND++;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{try{speechSynthesis.cancel()}catch(e){}goHome()});
-function bossReady(){return mastery()>=.5||S.questsSince>=4}
 function goHome(){
  show('home');setBg('bg-title');const m=mastery();
- $('#coins').textContent=S.coins;$('#days').textContent=S.days.length+(S.days.length===1?' day':' days');$('#locks').textContent=S.freed;
+ $('#coins').textContent=S.coins;$('#days').textContent=S.days.length+(S.days.length===1?' day':' days');
+ const C=chapter(),n=C.stops.length,done=chDone();
+ $('#keys').textContent=done?'🎉 Luke is free!':`${C.tokenE} ${S.cb} / ${n}`;$('#chTitle').textContent=C.title;
  $('#fire').style.fontSize=(1+Math.min(S.days.length,12)*.12)+'em';
- const here=Math.min(4,Math.floor(m*5));
- $('#map').innerHTML=REGIONS.map((r,i)=>`<div class="region ${i<=here?'':'dim'}">${i===here?'<span class="me art">'+artHTML('rory')+'</span>':''}<span class="e art">${imgHTML('land-'+LANDS[i],r[0])}</span>${r[1]}${i===4?'<span class="luke art">'+artHTML(S.bossBeaten?'luke-free':'luke-caged')+'</span>':''}</div>`).join('');
+
+ $('#map').innerHTML=C.stops.map((s,i)=>{const beaten=i<S.cb,here=!done&&i===S.cb,last=i===n-1;
+  return `<div class="region ${beaten||here||done?'':'dim'}">${beaten?'<span class="done">✅</span>':''}${here||(done&&last)?'<span class="me art">'+artHTML('rory')+'</span>':''}<span class="e art">${imgHTML(s.land,s.e)}</span>${s.name}${here?`<span class="bossmini art">${imgHTML(s.boss,'👹')}</span><span class="tag">${s.bn}</span>`:''}${last?'<span class="luke art">'+artHTML(done?'luke-free':'luke-caged')+'</span>':''}</div>`}).join('');
  $('#power').style.width=Math.round(m*100)+'%';
  $('#powerLabel').textContent=`Word power: ${Math.round(m*100)}% · ${S.words.filter(x=>x.box>=4).length} of ${S.words.length} words mastered`;
  const bb=$('#bossBtn');
- if(S.bossBeaten){bb.className='btn plum';bb.textContent='👹 Boss Rematch'}
- else if(bossReady()){bb.className='btn coral';bb.textContent='👹 Boss Battle!'}
- else{bb.className='btn locked';bb.textContent='🔒 Boss Battle'}
+ const bs=bossStatus(),s=stop();
+ if(bs==='done'){bb.className='btn plum';bb.textContent='🏆 Rematch the '+s.bn}
+ else if(bs==='ready'){bb.className='btn coral';bb.textContent='👹 Fight the '+s.bn+'!'}
+ else if(bs==='tomorrow'){bb.className='btn locked';bb.textContent='😴 Next boss tomorrow'}
+ else{bb.className='btn locked';bb.textContent='🔒 '+s.bn}
+ $('#titleLead').textContent=done?C.finale.replace(/^You beat the Shadow Gremlin! /,'')+' '+C.next:C.intro;
 }
 $('#playBtn').onclick=()=>{tone([392,523,659]);if(!S.intro){S.intro=true;save();say("The Shadow Gremlin locked Luke in his castle! Read words to grow strong and rescue your brother!")}goHome()};
 $('#questBtn').onclick=()=>startRun('quest');
 $('#teachBtn').onclick=()=>startRun('teach');
-$('#bossBtn').onclick=()=>{if(S.bossBeaten||bossReady())startRun('boss');else modal(`<h2>🔒 Not yet!</h2><p>Grow your word power to 50% or finish ${Math.max(0,4-S.questsSince)} more quest${4-S.questsSince===1?'':'s'} to face the boss.</p>`,[['OK!','coral']])};
+$('#bossBtn').onclick=()=>{const bs=bossStatus(),s=stop();
+ if(bs==='ready'||bs==='done')return startRun('boss');
+ if(bs==='tomorrow')return modal(`<h2>😴 Rest up, hero!</h2><p>You already beat a guardian today. The ${s.bn} will be ready at ${s.name} tomorrow. Keep questing to grow your word power!</p>`,[['OK!','coral']]);
+ const q=Math.max(1,BOSS_Q-S.qsb);
+ modal(`<h2>🔒 The ${s.bn} is waiting!</h2><p>${S.qsb<1?'Finish a quest first to reach '+s.name+'.':`Grow your word power to ${Math.round(s.t*100)}% or finish ${q} more quest${q===1?'':'s'} to face the ${s.bn} at ${s.name}.`}</p>`,[['OK!','coral']])};
 $('#bookBtn').onclick=renderBook;
 $('#adultBtn').onclick=adultGate;
 
@@ -334,9 +378,9 @@ function chooseGame(e,mode){const hasS=!!data(e.w).s;let o;
 
 /* ============ RUNS ============ */
 let R=null;
-function startRun(mode){R={mode,i:0,n:mode==='boss'?0:10,list:mode==='boss'?[]:pickWords(10),res:[],coins:0,newM:[],hp:mode==='boss'?Math.min(12,Math.max(6,S.words.length)):0};R.max=R.hp;
- if(mode==='boss'){show('bossScreen');setBg('bg-castle');$('#bossArt').innerHTML=artHTML('boss-'+(bossIdx()+1));$('#hp').style.width='100%';$('#bossArt').classList.remove('hit');const nm=BOSSES[bossIdx()];$('#bossSay').textContent=`${nm}: "Hehehe! You can't read MY words!"`;say(`The ${nm} appears! Read your words to break the lock!`);setTimeout(()=>{if(R&&R.mode==='boss')nextRound()},1800)}
- else{show('quest');setBg('bg-'+LANDS[landIndex()]);$('#qcoins').textContent=0;nextRound()}}
+function startRun(mode){R={mode,i:0,n:mode==='boss'?0:10,list:mode==='boss'?[]:pickWords(10),res:[],coins:0,newM:[],hp:mode==='boss'?stop().hp:0,rematch:mode==='boss'&&chDone()};R.max=R.hp;
+ if(mode==='boss'){const s=stop(),C=chapter(),fin=S.cb===C.stops.length-1;show('bossScreen');setBg(s.bg);$('#bossArt').innerHTML=imgHTML(s.boss,'👹');$('#hp').style.width='100%';$('#bossArt').classList.remove('hit');$('#bossSay').textContent=`${s.bn}: "${fin||R.rematch?C.finalTaunt:C.taunt}"`;say(`The ${s.bn} appears! Read your words to beat it!`);setTimeout(()=>{if(R&&R.mode==='boss')nextRound()},1800)}
+ else{show('quest');setBg(stop().bg);$('#qcoins').textContent=0;nextRound()}}
 function stage(){return $(R.mode==='boss'?'#bstage':'#qstage')}
 function nextRound(){
  if(R.mode==='boss'){if(R.hp<=0)return bossWin()}else if(R.i>=R.n)return finishRun();
@@ -397,7 +441,7 @@ const GAMES={
 
 /* ============ ENDINGS ============ */
 function addDay(){const t=today();if(!S.days.includes(t))S.days.push(t)}
-function finishRun(){S.questsSince++;S.quests++;addDay();save();$('#qprog').style.width='100%';
+function finishRun(){const wasReady=bossStatus()==='ready';S.questsSince++;S.qsb++;S.quests++;addDay();save();$('#qprog').style.width='100%';
  const stars=R.res.filter(Boolean).length;const sc=$('#results');show('results');
  sc.innerHTML=`<h2>${R.mode==='teach'?'Great teaching!':'Quest complete!'} 🎉</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(R.res.length-stars)}</div><div class="pill">+${R.coins} ${COIN()}</div><div class="prompt">Tap the treasure chest!</div>`;
  const ch=el('button','chest art');ch.innerHTML=artHTML('chest');sc.appendChild(ch);
@@ -409,23 +453,30 @@ function finishRun(){S.questsSince++;S.quests++;addDay();save();$('#qprog').styl
   else{const c=5+Math.floor(Math.random()*11);S.coins+=c;msg=`+${c} coins! ${COIN()}`;confetti(16,['🪙','✨'])}
   save();ch.innerHTML=artHTML('chest-open');ch.style.animation='pop .3s';out.innerHTML=`<div class="prompt">${msg}</div>`;
   if(R.newM.length){out.appendChild(el('h2','','New friends joined your collection!'));const cs=el('div','cards');R.newM.forEach(w=>cs.appendChild(creatureCard(w,true)));out.appendChild(cs)}
+  if(!wasReady&&bossStatus()==='ready'){const s=stop();out.appendChild(el('div','prompt',`👹 The ${s.bn} is ready to fight at ${s.name}!`));const f=el('button','btn big coral',`Fight the ${s.bn}!`);f.onclick=()=>startRun('boss');out.appendChild(f)}
   const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;out.appendChild(b)}}
-function bossWin(){const first=!S.bossBeaten;const nm=BOSSES[bossIdx()];
- if(first){S.freed++;S.bossBeaten=true;S.coins+=25;S.stickers.push('🏅🗝️')}addDay();save();
- const sc=$('#results');show('results');confetti(40,['🎉','⭐','🗝️','✨']);sfx.chest();
- sc.innerHTML=`<h2>You beat the ${nm}! 🎉</h2><div class="hero art">${artHTML('luke-free')}</div><div class="prompt">${first?'A lock on Luke\'s cage broke! 🔓<br>+25 coins and a Golden Key sticker!':'Rematch won! Your word power is mighty!'}</div>`;
- say(first?`You did it! You beat the ${nm} and broke a lock on Luke's cage!`:'You won the rematch!');
+function bossWin(){const C=chapter(),n=C.stops.length,s=stop(),sc=$('#results');addDay();
+ if(R.rematch){save();show('results');confetti(30);sfx.chest();sc.innerHTML=`<h2>Rematch won! 🎉</h2><div class="hero art">${imgHTML(s.boss,'👹')}</div><div class="prompt">The ${s.bn} is no match for your word power!</div>`;say('You won the rematch!');const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;sc.appendChild(b);return}
+ S.cb++;S.qsb=0;S.lastBossDay=today();S.stickers.push('🏅'+C.tokenE);
+ const fin=S.cb>=n;S.coins+=fin?60:25;if(fin&&!S.chDone.includes(C.id))S.chDone.push(C.id);save();show('results');sfx.chest();
+ const keys=C.tokenE.repeat(S.cb)+'▫️'.repeat(n-S.cb);
+ if(fin){confetti(70,['🎉','⭐','🗝️','✨','🎊']);setTimeout(()=>confetti(50,['🎉','🌟','🎈']),900);
+  sc.innerHTML=`<h2>LUKE IS FREE! 🎉</h2><div class="duo"><span class="art">${artHTML('rory')}</span><span class="art">${artHTML('luke-free')}</span></div><div class="keys">${keys}</div><div class="prompt">${C.finale}<br><b>+60 coins!</b></div><div class="prompt">⭐ ${C.title} complete! ⭐<br>${C.next}</div>`;
+  say(C.finale+' '+C.title+' complete! Amazing job, Rory!')}
+ else{const nx=C.stops[S.cb];confetti(40,['🎉','⭐',C.tokenE,'✨']);
+  sc.innerHTML=`<h2>You beat the ${s.bn}! 🎉</h2><div class="hero art">${imgHTML(s.boss,'👹')}</div><div class="prompt">You found ${C.token} ${S.cb} of ${n}! +25 coins</div><div class="keys">${keys}</div><div class="prompt">Next stop: <b>${nx.name}</b>, where the ${nx.bn} is waiting.<br>Luke is still locked in the castle. Keep going!</div>`;
+  say(`You beat the ${s.bn}! You found ${C.token} ${S.cb} of ${n}! Next stop, ${nx.name}.`)}
  const b=el('button','btn big','🗺️ Back to the map');b.onclick=goHome;sc.appendChild(b)}
 
 /* ============ COLLECTION ============ */
 function renderBook(){const sc=$('#book');show('book');sc.innerHTML='';
- const top=el('div','top');const back=el('button','btn ghost small','← Map');back.onclick=goHome;top.append(back,el('span','pill',`📖 ${S.mastered.length} friends`));sc.appendChild(top);
+ const top=el('div','top');const back=el('button','btn ghost small','← Map');back.onclick=goHome;top.append(back,el('span','pill',`📖 ${S.words.filter(x=>S.mastered.includes(x.w)).length} / ${S.words.length} this week`));sc.appendChild(top);
  sc.appendChild(el('h2','','This week\'s word friends'));sc.appendChild(el('div','muted','Master a word to meet its creature. Tap a card to hear it!'));
  const cs=el('div','cards');
  S.words.forEach(x=>cs.appendChild(creatureCard(x.w,S.mastered.includes(x.w),x.box)));
  sc.appendChild(cs);
  const past=S.mastered.filter(w=>!S.words.some(x=>x.w===w));
- if(past.length){sc.appendChild(el('h2','','Friends from past quests'));const ps=el('div','cards');past.forEach(w=>ps.appendChild(creatureCard(w,true)));sc.appendChild(ps)}
+ if(past.length){sc.appendChild(el('h2','',`Friends from past quests (${past.length})`));const ps=el('div','cards');past.forEach(w=>ps.appendChild(creatureCard(w,true)));sc.appendChild(ps)}
  sc.appendChild(el('h2','','Sticker book'));sc.appendChild(el('div','stickers',S.stickers.join(' ')||'Open treasure chests to win stickers!'))}
 
 /* ============ GROWN-UPS ============ */
@@ -433,16 +484,19 @@ function adultGate(){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.r
  modal(`<h2>Grown-ups only</h2><p>What is ${a} × ${b}?</p><input type="number" id="gateIn" inputmode="numeric">`,[['Enter','coral',()=>{if(+$('#gateIn').value===a*b)renderAdult();else toast('Oops! Grown-ups only 🙂')}],['Cancel','ghost']]);setTimeout(()=>$('#gateIn').focus(),50)}
 function renderAdult(){const sc=$('#adult');show('adult');sc.innerHTML='';
  const top=el('div','top');const back=el('button','btn ghost small','← Map');back.onclick=goHome;top.append(back,el('span','pill','⚙️ Grown-ups'));sc.appendChild(top);
- const p1=el('div','panel');p1.innerHTML=`<h3>New weekly word list</h3><p class="muted">One word per line. To add a reading sentence, write it after a colon and use ___ for the word, like:<br><b>sunny: It is a warm and ___ day. | I love sunny days!</b><br>The part after | is the creature card's sentence (optional).<br>Saving starts the new list fresh (coins, stickers and creatures are kept).</p>`;
+ const p1=el('div','panel');p1.innerHTML=`<h3>New weekly word list</h3><p class="muted">One word per line. To add a reading sentence, write it after a colon and use ___ for the word, like:<br><b>sunny: It is a warm and ___ day. | I love sunny days!</b><br>The part after | is the creature card's sentence (optional).<br>Saving starts the new words fresh. Coins, stickers, creatures and boss progress are kept.</p>`;
  const ta=el('textarea');ta.value=S.words.map(x=>{const c=S.custom[x.w];return c&&c.s?`${x.w}: ${c.s}${c.cap?' | '+c.cap:''}`:x.w}).join('\n');p1.appendChild(ta);
  const sv=el('button','btn coral small','💾 Save new list');sv.style.marginTop='10px';
  sv.onclick=()=>{const lines=ta.value.split(/\n|,/).map(l=>l.trim()).filter(Boolean);const custom={};const list=[];
   lines.forEach(l=>{const [w0,...rest]=l.split(':');const w=w0.trim().toLowerCase().replace(/[^a-z]/g,'');if(!w||list.includes(w))return;list.push(w);const [s0,c0]=rest.join(':').split('|');const s=(s0||'').trim(),cp=(c0||'').trim();if(!WORD_DATA[w]||s||cp){const g=WORD_DATA[w]?{...WORD_DATA[w]}:gen(w);if(s&&s.includes('___'))g.s=s;if(cp)g.cap=cp;custom[w]=g}});
   if(list.length<4){toast('Please add at least 4 words');return}
-  modal(`<h2>Start a new list?</h2><p>${list.length} words. Progress on the old words resets.</p>`,[['Yes, start it','coral',()=>{S=fresh(list,{...S,custom});save();toast('New words loaded! 🎉');renderAdult()}],['Cancel','ghost']])};
+  const C=chapter(),nextC=CHAPTERS[S.ch+1];
+  const load=adv=>{const keep={...S,custom};if(adv){keep.ch=S.ch+1;keep.cb=0;keep.qsb=0;keep.lastBossDay=''}S=fresh(list,keep);save();toast('New words loaded! 🎉');renderAdult()};
+  if(nextC)modal(`<h2>New word list: ${list.length} words</h2><p>Start <b>${nextC.title}</b> with these words${chDone()?'':`, even though ${C.title} isn't finished (${S.cb} of ${C.stops.length} bosses)`}? Or keep going in ${C.title}?</p>`,[[`Start ${nextC.title.split(':')[0]}`,'coral',()=>load(true)],[`Stay in ${C.title.split(':')[0]}`,'',()=>load(false)],['Cancel','ghost']]);
+  else modal(`<h2>New word list: ${list.length} words</h2><p>Word progress starts fresh with the new words. ${chDone()?`${C.title} is complete; the next chapter hasn't been added to the game yet, so Rory can keep practicing and rematching bosses.`:`Rory stays in ${C.title} and keeps his ${S.cb} of ${C.stops.length} bosses beaten.`} Coins, stickers and creatures are kept.</p>`,[['Load the new words','coral',()=>load(false)],['Cancel','ghost']])};
  const rs=el('button','btn ghost small','↺ Use the built-in list');rs.style.margin='10px 0 0 8px';rs.onclick=()=>modal('<h2>Go back to the built-in list?</h2>',[['Yes','coral',()=>{S=fresh(Object.keys(WORD_DATA),{...S,custom:{}});save();renderAdult()}],['Cancel','ghost']]);
  p1.append(sv,rs);sc.appendChild(p1);
- const p2=el('div','panel');p2.innerHTML=`<h3>Progress this week</h3><p class="muted">Each word climbs 5 levels. A first-try correct answer moves it up (once per day). A miss sends it back to level 1 so it shows up more often. Quests since new list: ${S.questsSince} · Boss: ${S.bossBeaten?'beaten ✓':bossReady()?'ready':'locked'}</p>`;
+ const p2=el('div','panel');p2.innerHTML=`<h3>Progress this week</h3><p class="muted">Each word climbs 5 levels. A first-try correct answer moves it up (once per day). A miss sends it back to level 1 so it shows up more often. Quests since new list: ${S.questsSince}</p><p class="muted"><b>${chapter().title}:</b> ${S.cb} of ${chapter().stops.length} bosses beaten. ${chDone()?'Chapter complete, Luke is free!':`Next: the ${stop().bn} at ${stop().name}, needs ${Math.round(stop().t*100)}% word power or ${BOSS_Q} quests since the last boss (${S.qsb} so far), and only one new boss per day. Right now: ${bossStatus()}.`}</p>`;
  const t=el('table');[...S.words].sort((a,b)=>a.box-b.box).forEach(x=>{const tr=el('tr');const a=el('td','word',x.w);const b=el('td','',`${x.right}/${x.seen} right`);b.className='muted';const c=el('td','dots','●'.repeat(x.box)+'○'.repeat(5-x.box));tr.append(a,b,c);t.appendChild(tr)});p2.appendChild(t);sc.appendChild(p2);
  const p3=el('div','panel');p3.innerHTML=`<h3>Voice speed</h3>`;const rg=el('input');rg.type='range';rg.min=.6;rg.max=1.1;rg.step=.05;rg.value=S.rate;rg.style.width='100%';rg.oninput=()=>{S.rate=+rg.value;save()};const tb=el('button','btn small','🔊 Test');tb.onclick=()=>say('family');p3.append(rg,tb);sc.appendChild(p3);
  const p4=el('div','panel');p4.innerHTML='<h3>Danger zone</h3>';const er=el('button','btn coral small','Erase everything');er.onclick=()=>modal('<h2>Erase ALL progress?</h2><p>Coins, stickers, creatures and word progress will be gone.</p>',[['Erase','coral',()=>{try{localStorage.removeItem(STORE)}catch(e){}S=fresh(Object.keys(WORD_DATA));save();goHome()}],['Cancel','ghost']]);p4.appendChild(er);sc.appendChild(p4)}
